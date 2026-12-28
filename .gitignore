@@ -1,0 +1,25 @@
+# Dependencias
+node_modules/
+
+# Compilación de Vite
+dist/
+dist-ssr/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.local
+
+# Variables de entorno
+.env
+.env.*
+!.env.example
+
+# Editores y sistema operativo
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
