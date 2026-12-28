@@ -13,7 +13,7 @@ import {
   Trash2,
   ImagePlus,
 } from 'lucide-react';
-import { ORDER_STATUSES, RESTAURANT_INFO } from '../data/initialData';
+import { ORDER_STATUSES } from '../data/initialData';
 import { formatCOP, formatTime, minutesSince, paymentLabel } from '../utils/format';
 
 export default function AdminPanel({
@@ -26,6 +26,7 @@ export default function AdminPanel({
   onDeleteDish,
   latestAlert,
   onDismissAlert,
+  onAuthenticate,
 }) {
   const [unlocked, setUnlocked] = useState(false);
   const [pinInput, setPinInput] = useState('');
@@ -41,14 +42,17 @@ export default function AdminPanel({
   const [newDishDesc, setNewDishDesc] = useState('');
   const [newDishImage, setNewDishImage] = useState('');
 
-  const handleUnlock = (e) => {
+  const handleUnlock = async (e) => {
     e.preventDefault();
-    if (pinInput.trim() === RESTAURANT_INFO.adminPin) {
+    try {
+      const accepted = await onAuthenticate(pinInput.trim());
+      if (accepted) {
       setUnlocked(true);
       setPinError('');
       setPinInput('');
-    } else {
-      setPinError('Clave incorrecta. Para esta prueba use 1234.');
+      } else setPinError('Clave incorrecta.');
+    } catch {
+      setPinError('No se pudo verificar la clave. Revise la conexión e inténtelo de nuevo.');
     }
   };
 
@@ -139,7 +143,6 @@ export default function AdminPanel({
           <button type="submit" className="btn-giant btn-primary">
             Entrar al panel
           </button>
-          <span className="field-hint">Clave de demostración: <strong>1234</strong></span>
         </form>
       </section>
     );

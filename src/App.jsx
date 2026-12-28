@@ -26,6 +26,21 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [customerStep, setCustomerStep] = useState(1);
   const [latestAlert, setLatestAlert] = useState('');
+  const [adminToken, setAdminToken] = useState('');
+
+  const handleAdminAuthenticate = async (password) => {
+    const response = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    });
+    if (!response.ok) return false;
+    const data = await response.json();
+    setAdminToken(data.token);
+    const ordersResponse = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/pedidos`, { headers: { Authorization: `Bearer ${data.token}` } });
+    if (ordersResponse.ok) setOrders(await ordersResponse.json());
+    return Boolean(data.token);
+  };
 
   // Aplicar preferencias de accesibilidad en <html>
   useEffect(() => {
@@ -33,6 +48,13 @@ export default function App() {
     document.documentElement.setAttribute('data-contrast', prefs.highContrast ? 'high' : 'normal');
     savePrefs(prefs);
   }, [prefs]);
+
+  useEffect(() => {
+    fetch(`${import.meta.env.VITE_API_URL || ''}/api/productos`)
+      .then((response) => { if (!response.ok) throw new Error('API'); return response.json(); })
+      .then((items) => { if (Array.isArray(items) && items.length) setMenu(items); })
+      .catch(() => {});
+  }, []);
 
   // Sincronización en tiempo real entre pestañas del navegador
   useEffect(() => {
@@ -88,13 +110,10 @@ export default function App() {
     }
   };
 
-  const handlePlaceOrder = (orderData) => {
-    const newOrder = {
-      ...orderData,
-      id: getNextOrderId(),
-      createdAt: new Date().toISOString(),
-      status: 'nuevo',
-    };
+  const handlePlaceOrder = async (orderData) => {
+    const response = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/pedidos`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(orderData) });
+    if (!response.ok) throw new Error('No se pudo guardar el pedido');
+    const newOrder = await response.json();
     const nextOrders = [newOrder, ...orders];
     setOrders(nextOrders);
     saveOrders(nextOrders);
@@ -102,7 +121,8 @@ export default function App() {
     return newOrder;
   };
 
-  const handleUpdateOrderStatus = (orderId, nextStatus) => {
+  const handleUpdateOrderStatus = async (orderId, nextStatus) => {
+    await fetch(`${import.meta.env.VITE_API_URL || ''}/api/pedidos/${encodeURIComponent(String(orderId).replace(/^LT-/, ''))}/status`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ status: nextStatus }) });
     const nextOrders = orders.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o));
     setOrders(nextOrders);
     saveOrders(nextOrders);
@@ -112,6 +132,8 @@ export default function App() {
     const nextMenu = menu.map((d) => (d.id === dishId ? { ...d, available: !d.available } : d));
     setMenu(nextMenu);
     saveMenu(nextMenu);
+    const dish = nextMenu.find((d) => d.id === dishId);
+    fetch(`${import.meta.env.VITE_API_URL || ''}/api/productos/${encodeURIComponent(dishId)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ available: dish.available }) }).catch(() => {});
   };
 
   const handleUpdateDishPrice = (dishId, nextPrice) => {
@@ -120,18 +142,21 @@ export default function App() {
     );
     setMenu(nextMenu);
     saveMenu(nextMenu);
+    fetch(`${import.meta.env.VITE_API_URL || ''}/api/productos/${encodeURIComponent(dishId)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ price: Math.max(0, Number(nextPrice) || 0) }) }).catch(() => {});
   };
 
   const handleAddDish = (dish) => {
     const nextMenu = [...menu, dish];
     setMenu(nextMenu);
     saveMenu(nextMenu);
+    fetch(`${import.meta.env.VITE_API_URL || ''}/api/productos`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` }, body: JSON.stringify(dish) }).catch(() => {});
   };
 
   const handleDeleteDish = (dishId) => {
     const nextMenu = menu.filter((d) => d.id !== dishId);
     setMenu(nextMenu);
     saveMenu(nextMenu);
+    fetch(`${import.meta.env.VITE_API_URL || ''}/api/productos/${encodeURIComponent(dishId)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${adminToken}` } }).catch(() => {});
   };
 
   const newOrdersCount = orders.filter((o) => o.status === 'nuevo').length;
@@ -215,6 +240,7 @@ export default function App() {
             onDeleteDish={handleDeleteDish}
             latestAlert={latestAlert}
             onDismissAlert={() => setLatestAlert('')}
+            onAuthenticate={handleAdminAuthenticate}
           />
         )}
       </main>

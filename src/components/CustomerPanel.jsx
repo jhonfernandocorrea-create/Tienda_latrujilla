@@ -98,9 +98,9 @@ export default function CustomerPanel({ menu, onPlaceOrder, onSpeakText, onStepC
     });
   };
 
-  const handleRequestInPerson = () => {
+  const handleRequestInPerson = async () => {
     const placeLabel = inPersonPlace.trim() || 'En el restaurante';
-    const created = onPlaceOrder({
+    const created = await onPlaceOrder({
       customerName: `Atención presencial (${placeLabel})`,
       phone: 'Presencial',
       neighborhood: 'Restaurante La Trujilla',
@@ -121,7 +121,7 @@ export default function CustomerPanel({ menu, onPlaceOrder, onSpeakText, onStepC
     );
   };
 
-  const handleSubmitOrder = (e) => {
+  const handleSubmitOrder = async (e) => {
     e.preventDefault();
     const nextErrors = {};
 
@@ -158,7 +158,13 @@ export default function CustomerPanel({ menu, onPlaceOrder, onSpeakText, onStepC
       total,
     };
 
-    const created = onPlaceOrder(orderData);
+    let created;
+    try {
+      created = await onPlaceOrder(orderData);
+    } catch {
+      setErrors({ submit: 'No se pudo enviar el pedido. Inténtelo de nuevo.' });
+      return;
+    }
     setConfirmedOrder(created);
     goToStep(4);
     onSpeakText(

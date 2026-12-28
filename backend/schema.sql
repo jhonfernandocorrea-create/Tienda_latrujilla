@@ -17,12 +17,14 @@ CREATE TABLE IF NOT EXISTS pedidos (
   id INT AUTO_INCREMENT PRIMARY KEY,
   customer_name VARCHAR(120) NOT NULL,
   phone VARCHAR(30) NOT NULL,
-  delivery_type ENUM('domicilio', 'recoger') NOT NULL DEFAULT 'domicilio',
+  delivery_type ENUM('domicilio', 'recoger', 'presencial') NOT NULL DEFAULT 'domicilio',
   neighborhood VARCHAR(120),
   address VARCHAR(255),
   notes TEXT,
+  payment_method VARCHAR(30),
+  cash_with VARCHAR(30),
   total INT NOT NULL,
-  status ENUM('pendiente', 'preparando', 'en_camino', 'entregado', 'cancelado') DEFAULT 'pendiente',
+  status ENUM('nuevo', 'preparando', 'en_camino', 'entregado', 'cancelado') DEFAULT 'nuevo',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -32,5 +34,6 @@ CREATE TABLE IF NOT EXISTS pedido_items (
   producto_id VARCHAR(100) NOT NULL,
   quantity INT NOT NULL,
   unit_price INT NOT NULL,
+  product_name VARCHAR(150) NOT NULL,
   FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
 );
